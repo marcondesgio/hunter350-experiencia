@@ -12,7 +12,7 @@ npm run dev        # http://localhost:3000
 npm run build && npm start
 ```
 
-Requer Node 20+. Deploy: importe o repositório na Vercel (sem configuração extra).
+Requer Node 20+. Deploy: importe o repositório na Vercel (sem configuração extra). Métricas de acesso: Vercel Web Analytics (`@vercel/analytics`), ativado em Analytics no painel do projeto na Vercel.
 
 ## Estrutura
 
