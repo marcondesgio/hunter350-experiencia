@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+.vercel
+*.log
+.DS_Store
+# vídeos brutos do Google Flow (os processados ficam em public/videos)
+flow-raw/
+# configuração local do Claude Code
+.claude/
+*.tsbuildinfo
+next-env.d.ts

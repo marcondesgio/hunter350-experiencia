@@ -1,0 +1,56 @@
+# Hunter 350 — Experiência imersiva
+
+Site conceitual da Royal Enfield Hunter 350: o usuário escolhe a cor, "veste o capacete" e, a cada scroll, pisca os olhos e acorda num terreno diferente (Campo e Asfalto). No fim, a ficha técnica sobe por cima da última cena.
+
+> Projeto conceitual de portfólio, sem vínculo oficial com a Royal Enfield.
+
+## Rodar
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm run build && npm start
+```
+
+Requer Node 20+. Deploy: importe o repositório na Vercel (sem configuração extra).
+
+## Estrutura
+
+```
+app/
+  layout.tsx          fonte Inter Tight, metadados
+  page.tsx
+  globals.css         tokens (vermelho só em detalhes), todas as animações
+components/
+  Experience.tsx      máquina de estados: escolha → experiência; wheel/touch/teclado, travas, piscar
+  ColorSelect.tsx     header vermelho com o símbolo, moto com zoom sutil no hover, 4 cores, CTA
+  MagneticButton.tsx  efeito magnético sutil do CTA (desligado no toque e em reduced motion)
+  Stage.tsx           palco em tela cheia: vídeo em loop + poster, HUD, progresso
+  Blink.tsx           pálpebras (1,8 s) ou fade (prefers-reduced-motion)
+  SpecsPanel.tsx      ficha técnica que sobe sobre o Asfalto + rodapé
+lib/
+  colors.ts  scenes.ts  specs.ts
+public/
+  bikes/              4 cores padronizadas (2300×1380, mesma escala e chão) + miniaturas
+  brand/              símbolo Royal Enfield
+  videos/<pasta>/     vídeos do Flow já processados (ver docs/FLOW.md)
+scripts/
+  process-videos.mjs  `npm run videos`: recorte, compressão, loop sem emenda, posters
+docs/
+  FLOW.md             guia completo do Google Flow: configurações, ingredientes e os 13 prompts
+  ESPECIFICACAO.md    especificação de comportamento e design
+```
+
+## Comportamento
+
+- **Cor padrão:** Brazil White. A cor escolhida vai para a URL (`?cor=tokyo-black`).
+- **Início:** botão "Iniciar experiência" **ou** scroll para baixo no fim da página (swipe no celular).
+- **Etapas:** Capacete → Campo → Asfalto (o Pedregulho está desativado até ter vídeo; reative em `lib/scenes.ts`). Cada gesto (wheel, swipe > 40 px, ↓/PageDown/espaço) avança uma etapa; para cima volta. Toda troca acontece com o piscar de olhos (1,8 s) e há uma trava de 2 s para trackpads não pularem cenas. A página nunca rola durante a experiência. A seta "Reiniciar", no canto superior direito, volta à escolha de cor.
+- **Fim:** no Asfalto, o próximo scroll faz a ficha técnica subir (1,2 s, sem piscar). Ela rola por dentro, sem barra visível; rolando para cima a partir do topo, o painel desce de volta.
+- **Vídeos:** `public/videos/<cor>/<cena>.mp4` (desktop) e `<cena>-mobile.mp4` (≤ 640 px); a cena do capacete fica em `public/videos/shared/`. Enquanto um vídeo não existe, o site mostra o poster `.jpg` (no celular, cai para a versão de desktop) e, por último, fundo preto.
+- **Acessibilidade:** `prefers-reduced-motion` troca o piscar por um fade curto e desliga zoom e vídeos; o nome da cena é anunciado para leitores de tela.
+
+## Pendências
+
+- [ ] Gerar no Google Flow (`docs/FLOW.md`) os vídeos do Pedregulho e as versões 9:16 (celular) e rodar `npm run videos`.
+- [ ] **Torque:** o site oficial informa "27 Kgfm @ 4.000 rpm", mas o valor correto da Hunter 350 é 27 Nm (≈ 2,75 kgfm). Confirmar e ajustar em `lib/specs.ts`.
