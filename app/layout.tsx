@@ -2,9 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Hunter 350 — Experiência imersiva",
   description:
-    "Escolha a cor da sua Royal Enfield Hunter 350 e pilote por campo, pedregulho e asfalto. Projeto conceitual.",
+    "Escolha a cor da sua Royal Enfield Hunter 350 e pilote por campo e asfalto. Projeto conceitual.",
 };
 
 export const viewport: Viewport = {

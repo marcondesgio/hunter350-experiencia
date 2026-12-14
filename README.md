@@ -19,17 +19,19 @@ Requer Node 20+. Deploy: importe o repositório na Vercel (sem configuração ex
 ```
 app/
   layout.tsx          fonte Inter Tight, metadados
+  icon.png, apple-icon.png, favicon.ico   ícone do site (símbolo branco sobre o vermelho)
   page.tsx
   globals.css         tokens (vermelho só em detalhes), todas as animações
 components/
   Experience.tsx      máquina de estados: escolha → experiência; wheel/touch/teclado, travas, piscar
   ColorSelect.tsx     header vermelho com o símbolo, moto com zoom sutil no hover, 4 cores, CTA
   MagneticButton.tsx  efeito magnético sutil do CTA (desligado no toque e em reduced motion)
+  LangSwitch.tsx      seletor PT / EN / ES no header; LangContext.tsx distribui os textos
   Stage.tsx           palco em tela cheia: vídeo em loop + poster, HUD, progresso
   Blink.tsx           pálpebras (1,8 s) ou fade (prefers-reduced-motion)
   SpecsPanel.tsx      ficha técnica que sobe sobre o Asfalto + rodapé
 lib/
-  colors.ts  scenes.ts  specs.ts
+  colors.ts  scenes.ts  specs.ts (ficha nos 3 idiomas)  i18n.ts (textos PT, EN, ES)
 public/
   bikes/              4 cores padronizadas (2300×1380, mesma escala e chão) + miniaturas
   brand/              símbolo Royal Enfield
@@ -43,6 +45,7 @@ docs/
 
 ## Comportamento
 
+- **Idioma:** português, inglês ou espanhol pelo seletor do header. Vale `?lang=en` na URL, depois o último escolhido e, por fim, o idioma do navegador. Os preços continuam em reais.
 - **Cor padrão:** Brazil White. A cor escolhida vai para a URL (`?cor=tokyo-black`).
 - **Início:** botão "Iniciar experiência" **ou** scroll para baixo no fim da página (swipe no celular).
 - **Etapas:** Capacete → Campo → Asfalto (o Pedregulho está desativado até ter vídeo; reative em `lib/scenes.ts`). Cada gesto (wheel, swipe > 40 px, ↓/PageDown/espaço) avança uma etapa; para cima volta. Toda troca acontece com o piscar de olhos (1,8 s) e há uma trava de 2 s para trackpads não pularem cenas. A página nunca rola durante a experiência. A seta "Reiniciar", no canto superior direito, volta à escolha de cor.

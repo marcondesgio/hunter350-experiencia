@@ -4,6 +4,7 @@ import { useEffect, useState, type RefObject } from "react";
 import type { BikeColor } from "@/lib/colors";
 import { SCENES, posterSrc, videoSrc, type Scene } from "@/lib/scenes";
 import SpecsPanel from "./SpecsPanel";
+import { useLang } from "./LangContext";
 
 type Props = {
   color: BikeColor;
@@ -75,11 +76,13 @@ function SceneMedia({ color, scene, mobile, reduced }: { color: BikeColor; scene
 
 export default function Stage({ color, step, wakeKey, panelOpen, panelRef, onReset, onRestart, reduced }: Props) {
   const mobile = useIsMobile();
+  const { t } = useLang();
   const scene = SCENES[step];
+  const sceneLabel = t.scenes[scene.id];
   const next = SCENES[step + 1];
 
   return (
-    <section className="stage" aria-roledescription="experiência" aria-label={scene.label}>
+    <section className="stage" aria-roledescription={t.experience} aria-label={sceneLabel}>
       <div
         key={wakeKey}
         className={`stage__scene${wakeKey > 0 && !reduced ? " is-waking" : ""}${panelOpen ? " is-behind" : ""}`}
@@ -93,11 +96,11 @@ export default function Stage({ color, step, wakeKey, panelOpen, panelRef, onRes
       )}
 
       <h2 className="sr-only" aria-live="polite">
-        {scene.label}
+        {sceneLabel}
       </h2>
 
-      <button type="button" className="restart" onClick={onRestart} aria-label="Reiniciar experiência">
-        <span className="hud-label restart__label" aria-hidden="true">Reiniciar</span>
+      <button type="button" className="restart" onClick={onRestart} aria-label={t.restartAria}>
+        <span className="hud-label restart__label" aria-hidden="true">{t.restart}</span>
         <span className="restart__arrow" aria-hidden="true">
           <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" />
@@ -107,18 +110,18 @@ export default function Stage({ color, step, wakeKey, panelOpen, panelRef, onRes
 
       <div className="stage__hud">
         <div className="stage__hud-left">
-          <p className="hud-label">Sua Hunter · {color.name}</p>
+          <p className="hud-label">{t.yourHunter} · {color.name}</p>
           {/* a dica só aparece na primeira cena; depois disso o gesto já foi aprendido */}
           {step === 0 && (
             <p className="hud-label hud-scroll">
               <span className="hud-scroll__line" aria-hidden="true">
                 <span />
               </span>
-              Role para avançar
+              {t.scrollToAdvance}
             </p>
           )}
         </div>
-        <div className="progress" role="img" aria-label={`Etapa ${step + 1} de ${SCENES.length}`}>
+        <div className="progress" role="img" aria-label={t.step(step + 1, SCENES.length)}>
           {SCENES.map((s, i) => (
             <span key={s.id} className={`progress__tick${i === step ? " is-on" : ""}`} />
           ))}

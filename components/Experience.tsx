@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { COLORS, DEFAULT_COLOR, findColor, type ColorId } from "@/lib/colors";
 import { SCENES } from "@/lib/scenes";
+import { DEFAULT_LANG, DICT, LANGS, isLang, type Lang } from "@/lib/i18n";
+import { LangContext } from "./LangContext";
 import ColorSelect from "./ColorSelect";
 import Stage from "./Stage";
 import Blink from "./Blink";
@@ -24,6 +26,7 @@ export default function Experience() {
   const [blinking, setBlinking] = useState(false);
   const [wakeKey, setWakeKey] = useState(0);
   const [reduced, setReduced] = useState(false);
+  const [lang, setLangState] = useState<Lang>(DEFAULT_LANG);
 
   const locked = useRef(false);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -38,6 +41,11 @@ export default function Experience() {
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("cor");
     if (q && COLORS.some((c) => c.id === q)) setColor(q as ColorId);
+    // idioma: ?lang= na URL, depois o último escolhido, depois o do navegador
+    const ql = new URLSearchParams(window.location.search).get("lang");
+    const saved = window.localStorage.getItem("lang");
+    const nav = window.navigator.language.slice(0, 2).toLowerCase();
+    setLangState(isLang(ql) ? ql : isLang(saved) ? saved : isLang(nav) ? nav : DEFAULT_LANG);
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReduced(mq.matches);
     const on = () => setReduced(mq.matches);
@@ -53,6 +61,21 @@ export default function Experience() {
     const el = document.documentElement;
     el.classList.toggle("is-riding", view === "ride");
   }, [view]);
+
+  // html lang acompanha o idioma (o título é o <title> renderizado abaixo)
+  useEffect(() => {
+    document.documentElement.lang = LANGS.find((l) => l.id === lang)!.htmlLang;
+  }, [lang]);
+
+  const setLang = useCallback((l: Lang) => {
+    setLangState(l);
+    window.localStorage.setItem("lang", l);
+    const url = new URL(window.location.href);
+    url.searchParams.set("lang", l);
+    window.history.replaceState(null, "", url);
+  }, []);
+
+  const langValue = useMemo(() => ({ lang, t: DICT[lang], setLang }), [lang, setLang]);
 
   const pickColor = useCallback((id: ColorId) => {
     setColor(id);
@@ -200,7 +223,8 @@ export default function Experience() {
   const current = findColor(color);
 
   return (
-    <>
+    <LangContext.Provider value={langValue}>
+      <title>{DICT[lang].title}</title>
       {view === "select" ? (
         <ColorSelect color={current} onPick={pickColor} onStart={start} />
       ) : (
@@ -216,6 +240,6 @@ export default function Experience() {
         />
       )}
       <Blink active={blinking} reduced={reduced} />
-    </>
+    </LangContext.Provider>
   );
 }

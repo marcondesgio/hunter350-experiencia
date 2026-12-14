@@ -3,6 +3,8 @@
 import { useRef } from "react";
 import { COLORS, type BikeColor, type ColorId } from "@/lib/colors";
 import MagneticButton from "./MagneticButton";
+import LangSwitch from "./LangSwitch";
+import { useLang } from "./LangContext";
 
 type Props = {
   color: BikeColor;
@@ -11,6 +13,7 @@ type Props = {
 };
 
 export default function ColorSelect({ color, onPick, onStart }: Props) {
+  const { t } = useLang();
   const wrapRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
 
@@ -34,11 +37,12 @@ export default function ColorSelect({ color, onPick, onStart }: Props) {
     <div className="select">
       <header className="site-header">
         <img src="/brand/royal-enfield-symbol-white.png" alt="Royal Enfield" className="site-header__logo" />
+        <LangSwitch />
       </header>
 
       <main className="select__main">
         <div className="select__intro">
-          <h1 className="title">Escolha a sua cor</h1>
+          <h1 className="title">{t.chooseColor}</h1>
         </div>
 
         <div className="bike" ref={wrapRef} onMouseMove={onMove} onMouseLeave={onLeave}>
@@ -46,14 +50,14 @@ export default function ColorSelect({ color, onPick, onStart }: Props) {
             ref={imgRef}
             key={color.id}
             src={color.image}
-            alt={`Royal Enfield Hunter 350 na cor ${color.name}`}
+            alt={t.bikeAlt(color.name)}
             className="bike__img"
             fetchPriority="high"
           />
         </div>
-        <p className="note">Imagens meramente ilustrativas.</p>
+        <p className="note">{t.illustrative}</p>
 
-        <div className="swatches" role="group" aria-label="Cores">
+        <div className="swatches" role="group" aria-label={t.colors}>
           {COLORS.map((c) => {
             const on = c.id === color.id;
             return (
@@ -78,16 +82,16 @@ export default function ColorSelect({ color, onPick, onStart }: Props) {
         <p className="swatch-price">
           {color.tier} · {color.price}
         </p>
-        <p className="note note--center">*Preço público sugerido.</p>
+        <p className="note note--center">{t.suggestedPrice}</p>
 
         <div className="select__cta">
           <MagneticButton type="button" className="btn btn--dark" onClick={onStart}>
-            Iniciar experiência
+            {t.start}
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--re-red)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M12 5v14M5 12l7 7 7-7" />
             </svg>
           </MagneticButton>
-          <p className="hint">ou role para começar</p>
+          <p className="hint">{t.scrollToStart}</p>
         </div>
       </main>
     </div>

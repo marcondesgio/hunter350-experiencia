@@ -62,9 +62,24 @@ button { font: inherit; }
 /* ---------- header ---------- */
 .site-header {
   display: flex; align-items: center; justify-content: center;
-  height: 76px; padding: 0 var(--pad); background: var(--re-red);
+  position: relative; height: 76px; padding: 0 var(--pad); background: var(--re-red);
 }
 .site-header__logo { height: 34px; width: auto; }
+
+/* idiomas: siglas no mesmo estilo dos rótulos; a ativa ganha um traço branco */
+.lang { position: absolute; top: 50%; right: var(--pad); transform: translateY(-50%); display: flex; }
+.lang__btn {
+  position: relative; min-width: 36px; min-height: 44px; padding: 0 6px; border: 0; background: none; cursor: pointer;
+  font-size: 12px; font-weight: 500; letter-spacing: 0.16em; color: rgba(255, 255, 255, 0.6);
+  transition: color 300ms ease;
+}
+.lang__btn::after {
+  content: ""; position: absolute; left: 50%; bottom: 10px; height: 2px; width: 0; transform: translateX(-50%);
+  background: #fff; transition: width 400ms var(--ease-out);
+}
+.lang__btn:hover, .lang__btn.is-on { color: #fff; }
+.lang__btn.is-on::after { width: 14px; }
+.lang__btn:focus-visible { outline-color: #fff; outline-offset: -4px; }
 
 /* ---------- escolha da cor ---------- */
 .select__main {
