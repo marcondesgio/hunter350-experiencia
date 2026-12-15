@@ -43,12 +43,13 @@ type MediaProps = {
   sound: boolean;
   quiet: boolean;
   onSoundBlocked: () => void;
+  loadingLabel: string;
 };
 
 const VOLUME = 0.8;
 const QUIET = 0; // com a ficha técnica aberta o vídeo fica escondido: o som some e volta ao fechar
 
-function SceneMedia({ color, scene, mobile, reduced, sound, quiet, onSoundBlocked }: MediaProps) {
+function SceneMedia({ color, scene, mobile, reduced, sound, quiet, onSoundBlocked, loadingLabel }: MediaProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [posterIdx, setPosterIdx] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -58,6 +59,38 @@ function SceneMedia({ color, scene, mobile, reduced, sound, quiet, onSoundBlocke
   const videoFailed = videoIdx >= videos.length;
   const posters = [...new Set([posterSrc(color.id, scene.id, mobile), posterSrc(color.id, scene.id, false)])];
   const poster = posters[posterIdx];
+
+  // início explícito: não depende só do autoplay (que o Chrome pode barrar conforme o histórico do site).
+  // Garante o mudo antes de tocar, tenta quando há dados e, se ainda assim for barrado,
+  // tenta de novo no próximo clique, tecla, toque ou rolagem.
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.defaultMuted = true;
+    v.setAttribute("muted", "");
+    if (!sound) v.muted = true;
+    const tryPlay = () => {
+      if (!v.paused) return;
+      v.play().catch(() => {
+        if (!v.muted) {
+          v.muted = true;
+          onSoundBlocked();
+          v.play().catch(() => {});
+        }
+      });
+    };
+    tryPlay();
+    v.addEventListener("loadeddata", tryPlay);
+    v.addEventListener("canplay", tryPlay);
+    const gestures = ["pointerdown", "keydown", "touchstart", "wheel"] as const;
+    gestures.forEach((g) => window.addEventListener(g, tryPlay, { passive: true }));
+    return () => {
+      v.removeEventListener("loadeddata", tryPlay);
+      v.removeEventListener("canplay", tryPlay);
+      gestures.forEach((g) => window.removeEventListener(g, tryPlay));
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [videoIdx]);
 
   // som: liga/desliga sem reiniciar o vídeo; o volume desliza para não dar susto
   useEffect(() => {
@@ -114,6 +147,12 @@ function SceneMedia({ color, scene, mobile, reduced, sound, quiet, onSoundBlocke
           onError={() => setVideoIdx((i) => i + 1)}
         />
       )}
+      {/* carregando: o símbolo Royal Enfield pulsa até o vídeo começar (só aparece se demorar) */}
+      {!playing && !videoFailed && !reduced && (
+        <div className="scene__loading" role="status" aria-label={loadingLabel}>
+          <img src="/brand/royal-enfield-symbol-white.png" alt="" className="scene__loading-logo" />
+        </div>
+      )}
     </>
   );
 }
@@ -140,6 +179,7 @@ export default function Stage({ color, step, wakeKey, panelOpen, panelRef, onRes
           sound={sound}
           quiet={panelOpen}
           onSoundBlocked={onSoundBlocked}
+          loadingLabel={t.loadingVideo}
         />
       </div>
       {/* vinheta: escurece as bordas para dar clima de cinema e apoiar a leitura do HUD */}

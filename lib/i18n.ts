@@ -30,6 +30,7 @@ export type Dict = {
   soundOn: string;
   introLabel: string;
   socialLabel: string;
+  loadingVideo: string;
   devBy: string;
   newTab: string;
   introHint: string;
@@ -66,6 +67,7 @@ export const DICT: Record<Lang, Dict> = {
     soundOn: "Ligar o som",
     introLabel: "Abertura Hunter 350",
     socialLabel: "Royal Enfield Brasil nas redes sociais",
+    loadingVideo: "Carregando vídeo",
     devBy: "Desenvolvido por",
     newTab: "abre em nova aba",
     introHint: "Role para descobrir",
@@ -114,6 +116,7 @@ export const DICT: Record<Lang, Dict> = {
     soundOn: "Turn sound on",
     introLabel: "Hunter 350 intro",
     socialLabel: "Royal Enfield Brazil on social media",
+    loadingVideo: "Loading video",
     devBy: "Developed by",
     newTab: "opens in a new tab",
     introHint: "Scroll to discover",
@@ -162,6 +165,7 @@ export const DICT: Record<Lang, Dict> = {
     soundOn: "Activar el sonido",
     introLabel: "Apertura Hunter 350",
     socialLabel: "Royal Enfield Brasil en redes sociales",
+    loadingVideo: "Cargando video",
     devBy: "Desarrollado por",
     newTab: "se abre en una pestaña nueva",
     introHint: "Desplázate para descubrir",
