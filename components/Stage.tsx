@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import type { BikeColor } from "@/lib/colors";
 import { SCENES, posterSrc, videoSrc, type Scene } from "@/lib/scenes";
 import SpecsPanel from "./SpecsPanel";
 import { useLang } from "./LangContext";
+import SoundToggle from "./SoundToggle";
 
 type Props = {
   color: BikeColor;
@@ -15,6 +16,10 @@ type Props = {
   onReset: () => void;
   onRestart: () => void;
   reduced: boolean;
+  sound: boolean;
+  onToggleSound: () => void;
+  /** O navegador recusou tocar com som: volta para mudo. */
+  onSoundBlocked: () => void;
 };
 
 function useIsMobile() {
@@ -30,7 +35,21 @@ function useIsMobile() {
 }
 
 /** Poster (1º frame) por baixo; o vídeo em loop entra por cima quando começa a tocar. */
-function SceneMedia({ color, scene, mobile, reduced }: { color: BikeColor; scene: Scene; mobile: boolean; reduced: boolean }) {
+type MediaProps = {
+  color: BikeColor;
+  scene: Scene;
+  mobile: boolean;
+  reduced: boolean;
+  sound: boolean;
+  quiet: boolean;
+  onSoundBlocked: () => void;
+};
+
+const VOLUME = 0.8;
+const QUIET = 0; // com a ficha técnica aberta o vídeo fica escondido: o som some e volta ao fechar
+
+function SceneMedia({ color, scene, mobile, reduced, sound, quiet, onSoundBlocked }: MediaProps) {
+  const videoRef = useRef<HTMLVideoElement>(null);
   const [posterIdx, setPosterIdx] = useState(0);
   const [playing, setPlaying] = useState(false);
   // no celular, sem o vídeo/poster -mobile, cai para a versão de desktop
@@ -42,6 +61,33 @@ function SceneMedia({ color, scene, mobile, reduced }: { color: BikeColor; scene
     posterSrc(color.id, scene.id, false),
   ];
   const poster = posters[posterIdx];
+
+  // som: liga/desliga sem reiniciar o vídeo; o volume desliza para não dar susto
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    const target = sound ? (quiet ? QUIET : VOLUME) : 0;
+    if (sound && v.muted) {
+      v.volume = 0;
+      v.muted = false;
+      v.play().catch(() => {
+        v.muted = true;
+        onSoundBlocked();
+      });
+    }
+    let raf = 0;
+    const from = v.volume;
+    const t0 = performance.now();
+    const step = (now: number) => {
+      // o 1º quadro pode vir com horário anterior a t0: limita k e o volume entre 0 e 1
+      const k = Math.min(1, Math.max(0, (now - t0) / 600));
+      v.volume = Math.min(1, Math.max(0, from + (target - from) * k));
+      if (k < 1) raf = requestAnimationFrame(step);
+      else if (!sound) v.muted = true;
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [sound, quiet, videoIdx, onSoundBlocked]);
 
   return (
     <>
@@ -57,6 +103,7 @@ function SceneMedia({ color, scene, mobile, reduced }: { color: BikeColor; scene
       {!videoFailed && !reduced && (
         <video
           key={`${color.id}-${scene.id}-${mobile}-${videoIdx}`}
+          ref={videoRef}
           className={`scene__media scene__video${playing ? " is-playing" : ""}`}
           style={{ objectPosition: scene.focus }}
           src={videos[videoIdx]}
@@ -74,7 +121,7 @@ function SceneMedia({ color, scene, mobile, reduced }: { color: BikeColor; scene
   );
 }
 
-export default function Stage({ color, step, wakeKey, panelOpen, panelRef, onReset, onRestart, reduced }: Props) {
+export default function Stage({ color, step, wakeKey, panelOpen, panelRef, onReset, onRestart, reduced, sound, onToggleSound, onSoundBlocked }: Props) {
   const mobile = useIsMobile();
   const { t } = useLang();
   const scene = SCENES[step];
@@ -87,8 +134,19 @@ export default function Stage({ color, step, wakeKey, panelOpen, panelRef, onRes
         key={wakeKey}
         className={`stage__scene${wakeKey > 0 && !reduced ? " is-waking" : ""}${panelOpen ? " is-behind" : ""}`}
       >
-        <SceneMedia key={`${color.id}-${scene.id}-${mobile}`} color={color} scene={scene} mobile={mobile} reduced={reduced} />
+        <SceneMedia
+          key={`${color.id}-${scene.id}-${mobile}`}
+          color={color}
+          scene={scene}
+          mobile={mobile}
+          reduced={reduced}
+          sound={sound}
+          quiet={panelOpen}
+          onSoundBlocked={onSoundBlocked}
+        />
       </div>
+      {/* vinheta: escurece as bordas para dar clima de cinema e apoiar a leitura do HUD */}
+      <div className="stage__vignette" aria-hidden="true" />
 
       {/* pré-carrega o vídeo da próxima etapa */}
       {next && !reduced && (
@@ -99,8 +157,10 @@ export default function Stage({ color, step, wakeKey, panelOpen, panelRef, onRes
         {sceneLabel}
       </h2>
 
+      {!reduced && <SoundToggle on={sound} onToggle={onToggleSound} className="sound--stage" />}
+
       <button type="button" className="restart" onClick={onRestart} aria-label={t.restartAria}>
-        <span className="hud-label restart__label" aria-hidden="true">{t.restart}</span>
+        <span className="hud-label hud-label--action restart__label" aria-hidden="true">{t.restart}</span>
         <span className="restart__arrow" aria-hidden="true">
           <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" />
@@ -110,7 +170,8 @@ export default function Stage({ color, step, wakeKey, panelOpen, panelRef, onRes
 
       <div className="stage__hud">
         <div className="stage__hud-left">
-          <p className="hud-label">{t.yourHunter} · {color.name}</p>
+          {/* destaque de recurso da cena: entra depois que o olho abre */}
+          <p className="hud-label">{t.yourHunter} {color.name}</p>
           {/* a dica só aparece na primeira cena; depois disso o gesto já foi aprendido */}
           {step === 0 && (
             <p className="hud-label hud-scroll">
@@ -128,7 +189,7 @@ export default function Stage({ color, step, wakeKey, panelOpen, panelRef, onRes
         </div>
       </div>
 
-      <SpecsPanel ref={panelRef} open={panelOpen} onReset={onReset} />
+      <SpecsPanel ref={panelRef} open={panelOpen} color={color} onReset={onReset} />
     </section>
   );
 }

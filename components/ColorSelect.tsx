@@ -1,19 +1,33 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { COLORS, type BikeColor, type ColorId } from "@/lib/colors";
 import MagneticButton from "./MagneticButton";
 import LangSwitch from "./LangSwitch";
+import SoundToggle from "./SoundToggle";
+import Tagline from "./Tagline";
 import { useLang } from "./LangContext";
 
 type Props = {
   color: BikeColor;
   onPick: (id: ColorId) => void;
   onStart: () => void;
+  sound: boolean;
+  onToggleSound: () => void;
+  /** Libera a animação do título (depois da abertura). */
+  titleReady: boolean;
 };
 
-export default function ColorSelect({ color, onPick, onStart }: Props) {
+export default function ColorSelect({ color, onPick, onStart, sound, onToggleSound, titleReady }: Props) {
   const { t } = useLang();
+  // o título se monta quando a tela já está quase toda à vista: no fim da subida
+  // (abertura, 1,6 s) ou depois que o olho abre (voltando da experiência)
+  const [playTitle, setPlayTitle] = useState(false);
+  useEffect(() => {
+    if (!titleReady) return;
+    const id = window.setTimeout(() => setPlayTitle(true), 950);
+    return () => window.clearTimeout(id);
+  }, [titleReady]);
   const wrapRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
 
@@ -36,13 +50,14 @@ export default function ColorSelect({ color, onPick, onStart }: Props) {
   return (
     <div className="select">
       <header className="site-header">
+        <SoundToggle on={sound} onToggle={onToggleSound} className="sound--header" />
         <img src="/brand/royal-enfield-symbol-white.png" alt="Royal Enfield" className="site-header__logo" />
         <LangSwitch />
       </header>
 
       <main className="select__main">
         <div className="select__intro">
-          <h1 className="title">{t.chooseColor}</h1>
+          <Tagline as="h1" lines={[t.chooseColor]} play={playTitle} className="title" effect="build" />
         </div>
 
         <div className="bike" ref={wrapRef} onMouseMove={onMove} onMouseLeave={onLeave}>
@@ -55,7 +70,6 @@ export default function ColorSelect({ color, onPick, onStart }: Props) {
             fetchPriority="high"
           />
         </div>
-        <p className="note">{t.illustrative}</p>
 
         <div className="swatches" role="group" aria-label={t.colors}>
           {COLORS.map((c) => {
@@ -70,9 +84,7 @@ export default function ColorSelect({ color, onPick, onStart }: Props) {
               >
                 <img src={c.thumb} alt="" className="swatch__img" loading="lazy" />
                 <span className="swatch__name">{c.name}</span>
-                <span className="swatch__meta">
-                  {c.tier} · {c.price}
-                </span>
+                <span className="swatch__meta">{c.price}</span>
                 <span className="swatch__bar" aria-hidden="true" />
               </button>
             );
@@ -80,7 +92,7 @@ export default function ColorSelect({ color, onPick, onStart }: Props) {
         </div>
         {/* no celular as miniaturas mostram só o nome; o preço da cor escolhida aparece aqui */}
         <p className="swatch-price">
-          {color.tier} · {color.price}
+          {color.price}
         </p>
         <p className="note note--center">{t.suggestedPrice}</p>
 
