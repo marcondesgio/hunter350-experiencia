@@ -54,12 +54,9 @@ function SceneMedia({ color, scene, mobile, reduced, sound, quiet, onSoundBlocke
   const [playing, setPlaying] = useState(false);
   // no celular, sem o vídeo/poster -mobile, cai para a versão de desktop
   const [videoIdx, setVideoIdx] = useState(0);
-  const videos = mobile ? [videoSrc(color.id, scene.id, true), videoSrc(color.id, scene.id, false)] : [videoSrc(color.id, scene.id, false)];
+  const videos = [...new Set([videoSrc(color.id, scene.id, mobile), videoSrc(color.id, scene.id, false)])];
   const videoFailed = videoIdx >= videos.length;
-  const posters = [
-    ...(mobile ? [posterSrc(color.id, scene.id, true)] : []),
-    posterSrc(color.id, scene.id, false),
-  ];
+  const posters = [...new Set([posterSrc(color.id, scene.id, mobile), posterSrc(color.id, scene.id, false)])];
   const poster = posters[posterIdx];
 
   // som: liga/desliga sem reiniciar o vídeo; o volume desliza para não dar susto
