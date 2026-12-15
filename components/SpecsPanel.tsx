@@ -3,17 +3,25 @@
 import { forwardRef } from "react";
 import { getSpecs } from "@/lib/specs";
 import { useLang } from "./LangContext";
+import Possibilities from "./Possibilities";
+import Hotspots from "./Hotspots";
+import type { BikeColor } from "@/lib/colors";
+import Tagline from "./Tagline";
+import FooterLinks from "./FooterLinks";
 
-type Props = { open: boolean; onReset: () => void };
+type Props = { open: boolean; color: BikeColor; onReset: () => void };
 
 /** Ficha técnica que sobe por cima da última cena (Asfalto). Rola por dentro, sem barra visível. */
-const SpecsPanel = forwardRef<HTMLDivElement, Props>(function SpecsPanel({ open, onReset }, ref) {
+const SpecsPanel = forwardRef<HTMLDivElement, Props>(function SpecsPanel({ open, color, onReset }, ref) {
   const { lang, t } = useLang();
   return (
     <div ref={ref} className={`panel${open ? " is-open" : ""}`} aria-hidden={!open} inert={!open}>
+      <Possibilities open={open} />
+      <Hotspots color={color} open={open} />
+
       <section id="ficha" className="specs">
         <div className="specs__head">
-          <h2 className="title title--sm">{t.specs}</h2>
+          <Tagline lines={[t.specs]} play={open} className="title title--sm" whenVisible />
         </div>
         <div className="specs__grid">
           {getSpecs(lang).map((col, ci) => (
@@ -21,7 +29,6 @@ const SpecsPanel = forwardRef<HTMLDivElement, Props>(function SpecsPanel({ open,
               {col.map((g) => (
                 <div key={g.title} className="specs__group">
                   <h3 className="specs__title">
-                    <span className="tick tick--sm" aria-hidden="true" />
                     {g.title}
                   </h3>
                   <dl className="specs__list">
@@ -56,6 +63,7 @@ const SpecsPanel = forwardRef<HTMLDivElement, Props>(function SpecsPanel({ open,
             <p key={p}>{p}</p>
           ))}
         </div>
+        <FooterLinks />
       </footer>
     </div>
   );
